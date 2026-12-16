@@ -7,6 +7,11 @@ Typed publish-subscribe with local, global and temporary listeners, for Rust.
 A Rust port of the [`wisper`](https://github.com/krisleech/wisper) gem.
 Part of [#rustports](https://github.com/Bindles/bindles#rust-ports-rustports).
 
+Online: [GitHub](https://github.com/Bindles/wisper) ·
+[Docs](https://bindles-rust-ports-7k5h3q.freebuff.site/docs/wisper-listeners) ·
+[How and why](https://bindles-rust-ports-7k5h3q.freebuff.site/blog/wisper-listeners-how-and-why) ·
+[Map](https://github.com/Bindles/bindles#rust-ports-rustports).
+
 ## Status
 
 Version 0.1.0. One crate, no dependencies, tests on stable Rust.
