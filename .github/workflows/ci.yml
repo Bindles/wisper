@@ -23,8 +23,20 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Format
-        run: cargo fmt --check
+        run: |
+          if ! cargo fmt --all -- --check > fmt.log 2>&1; then
+            grep -v '^$' fmt.log | sed -n '1,45p' | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
       - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: |
+          if ! cargo clippy --all-targets --all-features --message-format=short -- -D warnings > clippy.log 2>&1; then
+            grep -E '^(src|tests)/|^error' clippy.log | sed -n '1,45p' | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
       - name: Test
-        run: cargo test --all-features
+        run: |
+          if ! cargo test --all-features > test.log 2>&1; then
+            grep -E 'error|warning|-->|FAILED|panicked|failures:|left:|right:' test.log | sed -n '1,45p' | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
