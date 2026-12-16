@@ -74,7 +74,7 @@ pub struct Registry<E> {
     store: RwLock<Store<E>>,
 }
 
-impl<E> Default for Registry<E> {
+impl<E: 'static> Default for Registry<E> {
     fn default() -> Self {
         Self::new()
     }
@@ -138,7 +138,7 @@ pub struct Publisher<E> {
     global: Option<Arc<Registry<E>>>,
 }
 
-impl<E> Default for Publisher<E> {
+impl<E: 'static> Default for Publisher<E> {
     fn default() -> Self {
         Self::new()
     }
