@@ -4,6 +4,10 @@
 //! optional shared [`Registry`]. Listeners are closures. `on` subscribes to
 //! one event name; `subscribe` receives every event.
 
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+use std::collections::BTreeSet;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 /// An event that a publisher can broadcast.
@@ -15,7 +19,7 @@ pub trait Event {
 type Handler<E> = Arc<dyn Fn(&E) + Send + Sync + 'static>;
 
 /// A handle for one subscription. Pass it to `unsubscribe`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SubscriptionId(u64);
 
 struct Entry<E> {
@@ -206,17 +210,31 @@ impl<E: 'static> Publisher<E> {
     /// Runs `f` with temporary local listeners, then removes them.
     ///
     /// Listeners added inside `f` hear events published inside `f` only.
-    /// A panic inside `f` skips the cleanup.
+    /// Cleanup also runs when `f` panics; listeners that existed before the
+    /// call stay unless `f` unsubscribed them.
     pub fn with_listeners<R>(&self, f: impl FnOnce(&Self) -> R) -> R {
-        let keep: Vec<SubscriptionId> = read(&self.store)
+        let keep: BTreeSet<SubscriptionId> = read(&self.store)
             .entries
             .iter()
             .map(|entry| entry.id)
             .collect();
-        let result = f(self);
-        write(&self.store)
+        let _cleanup = ListenerCleanup {
+            publisher: self,
+            keep,
+        };
+        f(self)
+    }
+}
+
+struct ListenerCleanup<'a, E> {
+    publisher: &'a Publisher<E>,
+    keep: BTreeSet<SubscriptionId>,
+}
+
+impl<E> Drop for ListenerCleanup<'_, E> {
+    fn drop(&mut self) {
+        write(&self.publisher.store)
             .entries
-            .retain(|entry| keep.contains(&entry.id));
-        result
+            .retain(|entry| self.keep.contains(&entry.id));
     }
 }

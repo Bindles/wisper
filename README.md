@@ -15,7 +15,8 @@ Online: [GitHub](https://github.com/Bindles/wisper) ·
 ## Status
 
 Version 0.1.0. One crate, no dependencies, tests on stable Rust.
-The core is framework-neutral.
+The core is framework-neutral and enables `#![forbid(unsafe_code)]` and
+`#![warn(missing_docs)]`.
 
 ## Rails to Rust
 
@@ -73,8 +74,28 @@ assert_eq!(delivered, 2);
 - `publish` returns the number of handlers called.
 - Handlers may subscribe, unsubscribe or publish. Delivery uses a snapshot of
   the handlers taken before the first call.
-- `with_listeners` keeps listeners added inside the block and removes them at
-  the end. A panic inside the block skips the cleanup.
+- `with_listeners` removes listeners added inside the block at the end;
+  listeners that existed before the call stay. A drop guard still removes the
+  temporary listeners during panic unwinding.
+
+## API
+
+`Event` has `fn name(&self) -> &'static str`. Listener closures implement
+`Fn(&E) + Send + Sync + 'static`.
+
+`Registry<E>` holds global listeners: `new`/`default`, `subscribe(handler)` for
+every event, `on(name, handler)` for one event, `unsubscribe(id)`, `clear()`,
+`listener_count()` and `publish(&event)`. `publish` returns the number of
+handlers called.
+
+`Publisher<E>` has `new`, `with_global(Arc<Registry<E>>)`, `subscribe`, `on`,
+`unsubscribe`, `listener_count`, `publish` and `with_listeners(f)`. Local
+listeners run in registration order before global listeners. `publish` clones
+the handler snapshot and releases the lock before calling handlers, so handlers
+may subscribe, unsubscribe or publish recursively. `SubscriptionId` is the
+opaque handle returned by subscription methods and accepts `Copy`, `Clone`,
+`Hash`, `Ord` and `Debug`. `with_listeners` removes temporary listeners with a
+drop guard, including during panic unwinding.
 
 ## Limits
 

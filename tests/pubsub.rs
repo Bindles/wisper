@@ -99,6 +99,22 @@ fn global_listeners_hear_every_attached_publisher() {
 }
 
 #[test]
+fn temporary_listeners_are_removed_after_a_panic() {
+    let publisher = Publisher::new();
+    publisher.on("order.created", |_event: &OrderEvent| {});
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        publisher.with_listeners(|inner| {
+            inner.on("order.created", |_event: &OrderEvent| {});
+            assert_eq!(inner.listener_count(), 2);
+            panic!("expected test panic");
+        });
+    }));
+    assert!(result.is_err());
+    assert_eq!(publisher.listener_count(), 1);
+    assert_eq!(publisher.publish(&OrderEvent::Created(1)), 1);
+}
+
+#[test]
 fn temporary_listeners_only_hear_events_inside_the_block() {
     let permanent = Arc::new(Mutex::new(0_u32));
     let temporary = Arc::new(Mutex::new(0_u32));
