@@ -62,7 +62,7 @@ fn unsubscribe_removes_one_listener() {
     let publisher = Publisher::new();
     let id = publisher.on("order.created", {
         let hits = Arc::clone(&hits);
-        move |_event: &OrderEvent| *hits.lock().expect("hits lock") += 1;
+        move |_event: &OrderEvent| *hits.lock().expect("hits lock") += 1
     });
     assert_eq!(publisher.listener_count(), 1);
     assert_eq!(publisher.publish(&OrderEvent::Created(1)), 1);
@@ -105,12 +105,12 @@ fn temporary_listeners_only_hear_events_inside_the_block() {
     let publisher = Publisher::new();
     publisher.on("order.created", {
         let permanent = Arc::clone(&permanent);
-        move |_event: &OrderEvent| *permanent.lock().expect("permanent lock") += 1;
+        move |_event: &OrderEvent| *permanent.lock().expect("permanent lock") += 1
     });
     publisher.with_listeners(|inner| {
         inner.on("order.created", {
             let temporary = Arc::clone(&temporary);
-            move |_event: &OrderEvent| *temporary.lock().expect("temporary lock") += 1;
+            move |_event: &OrderEvent| *temporary.lock().expect("temporary lock") += 1
         });
         assert_eq!(inner.listener_count(), 2);
         assert_eq!(inner.publish(&OrderEvent::Created(1)), 2);

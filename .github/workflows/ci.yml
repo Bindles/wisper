@@ -25,18 +25,21 @@ jobs:
       - name: Format
         run: |
           if ! cargo fmt --all -- --check > fmt.log 2>&1; then
-            grep -v '^$' fmt.log | sed -n '1,45p' | while IFS= read -r line; do echo "::error::$line"; done
+            grep -v '^$' fmt.log | sed -n '1,300p' | sed 's/%/%25/g' | awk 'BEGIN { ORS="" } NR > 1 { print "%0A" } { print }' > fmt.msg
+            echo "::error::$(cat fmt.msg)"
             exit 1
           fi
       - name: Clippy
         run: |
-          if ! cargo clippy --all-targets --all-features --message-format=short -- -D warnings > clippy.log 2>&1; then
-            grep -E '^(src|tests)/|^error' clippy.log | sed -n '1,45p' | while IFS= read -r line; do echo "::error::$line"; done
+          if ! CARGO_TERM_COLOR=never cargo clippy --all-targets --all-features --message-format=short -- -D warnings > clippy.log 2>&1; then
+            grep -E '^(src|tests)/|^error' clippy.log | sed -n '1,300p' | sed 's/%/%25/g' | awk 'BEGIN { ORS="" } NR > 1 { print "%0A" } { print }' > clippy.msg
+            echo "::error::$(cat clippy.msg)"
             exit 1
           fi
       - name: Test
         run: |
-          if ! cargo test --all-features > test.log 2>&1; then
-            grep -E 'error|warning|-->|FAILED|panicked|failures:|left:|right:' test.log | sed -n '1,45p' | while IFS= read -r line; do echo "::error::$line"; done
+          if ! CARGO_TERM_COLOR=never cargo test --all-features > test.log 2>&1; then
+            grep -E 'error|warning|-->|FAILED|panicked|failures:|left:|right:' test.log | sed -n '1,120p' | sed 's/%/%25/g' | awk 'BEGIN { ORS="" } NR > 1 { print "%0A" } { print }' > test.msg
+            echo "::error::$(cat test.msg)"
             exit 1
           fi
